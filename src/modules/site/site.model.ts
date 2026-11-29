@@ -29,6 +29,23 @@ const SiteMetricSchema = new Schema(
   { _id: false },
 );
 
+const HeroPromoSlideSchema = new Schema(
+  {
+    id: { type: String, default: "" },
+    eyebrow: { type: String, default: "" },
+    title: { type: String, required: true },
+    subtitle: { type: String, default: "" },
+    description: { type: String, default: "" },
+    imageUrl: { type: String, default: "/images/image.png" },
+    ctaLabel: { type: String, default: "View Details" },
+    ctaHref: { type: String, default: "/books/emon-jodi-hoto" },
+    secondaryCtaLabel: { type: String, default: "" },
+    secondaryCtaHref: { type: String, default: "" },
+    is3DBook: { type: Boolean, default: true },
+  },
+  { _id: false },
+);
+
 const SiteLocaleSchema = new Schema(
   {
     locale: {
@@ -60,9 +77,11 @@ const SiteLocaleSchema = new Schema(
       firstNameLine: { type: String, required: true },
       lastNameLine: { type: String, required: true },
       role: { type: String, required: true },
-      subRole: { type: String, required: true },
+      subRole: { type: String, default: "" },
       tagline: { type: String, required: true },
       portraitUrl: { type: String, default: "/images/portrait.png" },
+      heroTransitionSeconds: { type: Number, default: 6 },
+      heroSlides: [HeroPromoSlideSchema],
     },
     metrics: [SiteMetricSchema],
     marqueeItems: [{ type: String }],

@@ -28,6 +28,20 @@ export interface SiteLocalePayload {
     subRole: string;
     tagline: string;
     portraitUrl: string;
+    heroTransitionSeconds: number;
+    heroSlides: Array<{
+      id: string;
+      eyebrow: string;
+      title: string;
+      subtitle: string;
+      description: string;
+      imageUrl: string;
+      ctaLabel: string;
+      ctaHref: string;
+      secondaryCtaLabel: string;
+      secondaryCtaHref: string;
+      is3DBook: boolean;
+    }>;
   };
   metrics: Array<{
     value: string;
@@ -174,11 +188,28 @@ export const DEFAULT_SITE_LOCALES: Record<SupportedLocale, SiteLocalePayload> = 
       name: "Abdullah Al Maksud",
       firstNameLine: "Abdullah Al",
       lastNameLine: "Maksud",
-      role: "Frontend Engineer",
-      subRole: "Analyze · Design · Develop",
+      role: "AI Powered Software Developer",
+      subRole: "",
       tagline:
         "Crafting fast, reliable web interfaces with React, Next.js, and TypeScript—alongside essays, design systems, and literary translation.",
       portraitUrl: "/images/portrait.png",
+      heroTransitionSeconds: 6,
+      heroSlides: [
+        {
+          id: "emon-jodi-hoto",
+          eyebrow: "Published Book",
+          title: "এমন যদি হতো",
+          subtitle: "মহাজাগতিক একাকীত্ব ও মানবিক অনুভূতির কল্পবিজ্ঞান আখ্যান",
+          description:
+            "A philosophical sci-fi story collection exploring cosmic isolation, parallel realities, and the silent equations of human emotion.",
+          imageUrl: "/images/image.png",
+          ctaLabel: "Read Book Details",
+          ctaHref: "/books/emon-jodi-hoto",
+          secondaryCtaLabel: "Order on Rokomari",
+          secondaryCtaHref: "https://www.rokomari.com/book/439775/emon-jodi-hoto",
+          is3DBook: true,
+        },
+      ],
     },
     metrics: [
       { value: "5+", label: "Years Experience", icon: "award" },
@@ -362,11 +393,28 @@ export const DEFAULT_SITE_LOCALES: Record<SupportedLocale, SiteLocalePayload> = 
       name: "আব্দুল্লাহ আল মাকসুদ",
       firstNameLine: "আব্দুল্লাহ আল",
       lastNameLine: "মাকসুদ",
-      role: "ফ্রন্টএন্ড ইঞ্জিনিয়ার",
-      subRole: "বিশ্লেষণ · ডিজাইন · ডেভেলপমেন্ট",
+      role: "AI Powered Software Developer",
+      subRole: "",
       tagline:
         "React, Next.js ও TypeScript দিয়ে নির্ভরযোগ্য এবং দ্রুতগতির ওয়েব অ্যাপ্লিকেশন তৈরি—পাশাপাশি প্রবন্ধ, ডিজাইন সিস্টেম ও সাহিত্য অনুবাদ।",
       portraitUrl: "/images/portrait.png",
+      heroTransitionSeconds: 6,
+      heroSlides: [
+        {
+          id: "emon-jodi-hoto",
+          eyebrow: "প্রকাশিত বই",
+          title: "এমন যদি হতো",
+          subtitle: "মহাজাগতিক একাকীত্ব ও মানবিক অনুভূতির কল্পবিজ্ঞান আখ্যান",
+          description:
+            "একজন নভোচারীর চাঁদের অন্ধকার পৃষ্ঠে দাঁড়িয়ে নিঃসঙ্গতা ও ভালোবাসার চিরন্তন সমীকরণ খোঁজার কল্পবিজ্ঞান গল্পগ্রন্থ।",
+          imageUrl: "/images/image.png",
+          ctaLabel: "বইয়ের বিস্তারিত দেখুন",
+          ctaHref: "/books/emon-jodi-hoto",
+          secondaryCtaLabel: "রকমারি থেকে সংগ্রহ করুন",
+          secondaryCtaHref: "https://www.rokomari.com/book/439775/emon-jodi-hoto",
+          is3DBook: true,
+        },
+      ],
     },
     metrics: [
       { value: "৫+", label: "বছরের অভিজ্ঞতা", icon: "award" },

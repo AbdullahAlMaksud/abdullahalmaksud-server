@@ -26,7 +26,13 @@ const ensureSiteLocale = async (locale: SupportedLocale) => {
     ...raw,
     meta: { ...defaults.meta, ...(raw.meta || {}) },
     nav: { ...defaults.nav, ...(raw.nav || {}) },
-    identity: { ...defaults.identity, ...(raw.identity || {}) },
+    identity: {
+      ...defaults.identity,
+      ...(raw.identity || {}),
+      heroSlides: Array.isArray(raw.identity?.heroSlides)
+        ? raw.identity.heroSlides
+        : defaults.identity.heroSlides,
+    },
     sections: { ...defaults.sections, ...(raw.sections || {}) },
     advisory: { ...defaults.advisory, ...(raw.advisory || {}) },
     contact: { ...defaults.contact, ...(raw.contact || {}) },
