@@ -31,9 +31,13 @@ const envSchema = z.object({
   CONTACT_RECIPIENT_EMAIL: z.string().default("contact@abdullahalmaksud.com"),
   BLOB_READ_WRITE_TOKEN: z.string().optional(),
   GITHUB_TOKEN: z.string().optional(),
+  GEMINI_API_KEY: z.string().optional(),
+  GEMINI_MODEL: z.string().default("gemini-3.5-flash-lite"),
   GITHUB_REPO_OWNER: z.string().default("abdullahalmaksud"),
   GITHUB_REPO_NAME: z.string().default("abdullahalmaksud-assets"),
   GITHUB_BRANCH: z.string().default("main"),
+  CONTENT_REPO_NAME: z.string().default("abdullahalmaksud-content"),
+  CONTENT_REPO_BRANCH: z.string().default("main"),
   ASSET_CDN_BASE_URL: z.string().default("https://assets.abdullahalmaksud.com"),
 });
 

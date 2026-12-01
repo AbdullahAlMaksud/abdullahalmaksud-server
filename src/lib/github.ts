@@ -1,6 +1,8 @@
 import { env } from "./env.js";
+import { createHash } from "node:crypto";
 
 interface CommitFileParams {
+  repository?: { name: string; branch: string };
   path: string;
   content: Buffer | string;
   isBinary?: boolean;
@@ -58,14 +60,17 @@ export const isGitHubConfigured = (): boolean => {
 /**
  * Retrieves the current SHA of a file in the repository (if it exists).
  */
-export const getFileSha = async (path: string): Promise<string | undefined> => {
+export const getFileSha = async (
+  path: string,
+  repository = { name: env.GITHUB_REPO_NAME, branch: env.GITHUB_BRANCH },
+): Promise<string | undefined> => {
   if (!isGitHubConfigured()) return undefined;
 
   const cleanPath = path.replace(/^\/+/, "");
-  const url = `${GITHUB_API_BASE}/repos/${env.GITHUB_REPO_OWNER}/${env.GITHUB_REPO_NAME}/contents/${cleanPath}?ref=${env.GITHUB_BRANCH}`;
+  const url = `${GITHUB_API_BASE}/repos/${env.GITHUB_REPO_OWNER}/${repository.name}/contents/${cleanPath}?ref=${repository.branch}`;
 
   try {
-    const res = await fetch(url, { headers: getHeaders() });
+    const res = await fetch(url, { headers: getHeaders(), signal: AbortSignal.timeout(5000) });
     if (res.ok) {
       const data = (await res.json()) as { sha?: string };
       return data.sha;
@@ -85,6 +90,7 @@ export const commitFileToGitHub = async ({
   content,
   isBinary = false,
   message,
+  repository = { name: env.GITHUB_REPO_NAME, branch: env.GITHUB_BRANCH },
 }: CommitFileParams): Promise<{ success: boolean; sha?: string; path: string }> => {
   const cleanPath = path.replace(/^\/+/, "");
 
@@ -95,7 +101,10 @@ export const commitFileToGitHub = async ({
     return { success: true, path: cleanPath };
   }
 
-  const existingSha = await getFileSha(cleanPath);
+  const existingSha = await getFileSha(cleanPath, repository);
+  const bytes = Buffer.isBuffer(content) ? content : Buffer.from(content, "utf-8");
+  const blobSha = createHash("sha1").update(`blob ${bytes.length}\0`).update(bytes).digest("hex");
+  if (existingSha === blobSha) return { success: true, sha: existingSha, path: cleanPath };
 
   const base64Content = isBinary
     ? Buffer.isBuffer(content)
@@ -106,10 +115,11 @@ export const commitFileToGitHub = async ({
   const commitMessage =
     message || (existingSha ? `chore: update ${cleanPath}` : `feat: add ${cleanPath}`);
 
-  const url = `${GITHUB_API_BASE}/repos/${env.GITHUB_REPO_OWNER}/${env.GITHUB_REPO_NAME}/contents/${cleanPath}`;
+  const url = `${GITHUB_API_BASE}/repos/${env.GITHUB_REPO_OWNER}/${repository.name}/contents/${cleanPath}`;
 
   const res = await fetch(url, {
     method: "PUT",
+    signal: AbortSignal.timeout(12000),
     headers: {
       ...getHeaders(),
       "Content-Type": "application/json",
@@ -117,7 +127,7 @@ export const commitFileToGitHub = async ({
     body: JSON.stringify({
       message: commitMessage,
       content: base64Content,
-      branch: env.GITHUB_BRANCH,
+      branch: repository.branch,
       ...(existingSha ? { sha: existingSha } : {}),
     }),
   });

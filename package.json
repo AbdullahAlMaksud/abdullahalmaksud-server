@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "engines": {
-    "node": ">=20.x"
+    "node": "24.x"
   },
   "packageManager": "pnpm@10.12.1",
   "scripts": {
@@ -17,8 +17,9 @@
     "format:check": "prettier --check .",
     "test:build": "tsc --noEmit",
     "test:lint": "eslint .",
+    "test:runtime": "node --no-experimental-require-module --import tsx scripts/verify-flowchart-runtime.ts",
     "test:commit": "echo feat: test message | npx commitlint",
-    "test": "pnpm run test:build && pnpm run test:lint",
+    "test": "pnpm run test:build && pnpm run test:lint && pnpm run test:runtime",
     "prepare": "husky"
   },
   "lint-staged": {
@@ -34,6 +35,7 @@
     "@commitlint/cli": "^21.2.4",
     "@commitlint/config-conventional": "^21.2.4",
     "@eslint/js": "^10.0.1",
+    "@types/jsdom": "^30.0.0",
     "@types/node": "^22.10.0",
     "eslint": "^10.13.0",
     "globals": "^17.13.0",
@@ -47,8 +49,12 @@
   "dependencies": {
     "@hono/node-server": "^2.1.0",
     "better-auth": "^1.6.11",
+    "dompurify": "^3.5.0",
     "dotenv": "^17.4.2",
     "hono": "^4.12.18",
+    "jsdom": "^26.1.0",
+    "marked": "^18.4.0",
+    "mermaid": "^12.4.0",
     "mongodb": "^7.2.0",
     "mongoose": "^9.6.2",
     "resend": "^6.26.0",

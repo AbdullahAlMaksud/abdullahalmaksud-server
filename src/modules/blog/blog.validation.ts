@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { partialUpdateSchema } from "../../lib/partial-update-schema.js";
 import { relativeAssetPathSchema } from "../../lib/asset-path.js";
 
 export const authorSchema = z
@@ -33,4 +34,4 @@ export const createBlogSchema = z.object({
   metaDescription: z.string().default(""),
 });
 
-export const updateBlogSchema = createBlogSchema.partial();
+export const updateBlogSchema = partialUpdateSchema(createBlogSchema);

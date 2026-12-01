@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { partialUpdateSchema } from "../../lib/partial-update-schema.js";
 import { relativeAssetPathSchema } from "../../lib/asset-path.js";
 
 export const caseStudyResultSchema = z.object({
@@ -38,4 +39,4 @@ export const createCaseStudySchema = z.object({
   metaDescription: z.string().default(""),
 });
 
-export const updateCaseStudySchema = createCaseStudySchema.partial();
+export const updateCaseStudySchema = partialUpdateSchema(createCaseStudySchema);

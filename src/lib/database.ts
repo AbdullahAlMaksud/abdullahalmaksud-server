@@ -80,13 +80,18 @@ export const connectDatabase = async () => {
       });
   }
 
+  const connectionPromise = cachedMongoose.promise;
   try {
-    cachedMongoose.conn = await cachedMongoose.promise;
+    cachedMongoose.conn = await connectionPromise;
     cachedMongoose.lastError = null;
   } catch (error) {
-    cachedMongoose.promise = null;
     cachedMongoose.lastError = error;
     throw error;
+  } finally {
+    // Share only an in-flight attempt so a later disconnect starts a fresh connection.
+    if (cachedMongoose.promise === connectionPromise) {
+      cachedMongoose.promise = null;
+    }
   }
 
   return mongoose.connection;

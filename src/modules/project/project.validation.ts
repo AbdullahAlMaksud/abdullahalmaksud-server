@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { relativeAssetPathSchema } from "../../lib/asset-path.js";
+import { partialUpdateSchema } from "../../lib/partial-update-schema.js";
 
 export const coreFeatureSchema = z.object({
   icon: z.string().default(""),
@@ -7,7 +8,7 @@ export const coreFeatureSchema = z.object({
   desc: z.string().min(1, "Feature description is required"),
 });
 
-export const createProjectSchema = z.object({
+const projectSchema = z.object({
   title: z.string().min(1, "Title is required").max(250),
   slug: z
     .string()
@@ -46,4 +47,22 @@ export const createProjectSchema = z.object({
   metaDescription: z.string().default(""),
 });
 
-export const updateProjectSchema = createProjectSchema.partial();
+function normalizeProjectAliases(input: unknown) {
+  if (!input || typeof input !== "object" || Array.isArray(input)) return input;
+  const data = input as Record<string, unknown>;
+  return {
+    ...data,
+    ...(data.github === undefined && (data.gitRepo ?? data.repo) !== undefined
+      ? { github: data.gitRepo ?? data.repo }
+      : {}),
+    ...(data.featured === undefined && data.isFeatured !== undefined
+      ? { featured: data.isFeatured }
+      : {}),
+  };
+}
+
+export const createProjectSchema = z.preprocess(normalizeProjectAliases, projectSchema);
+export const updateProjectSchema = z.preprocess(
+  normalizeProjectAliases,
+  partialUpdateSchema(projectSchema),
+);

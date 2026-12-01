@@ -1,16 +1,15 @@
 import { Hono } from "hono";
+import { contentRoutes } from "./content/content.routes.js";
+import { cvRoutes } from "./cv/cv.routes.js";
 
 import { currentSessionController, updateProfileController } from "./auth/auth.controller.js";
 import type { AppEnv } from "../lib/types.js";
 import { authRoutes } from "./auth/auth.routes.js";
 import { aboutRoutes } from "./about/about.routes.js";
-import { blogRoutes } from "./blog/blog.routes.js";
 import { bookRoutes } from "./book/book.routes.js";
-import { caseStudyRoutes } from "./case-study/case-study.routes.js";
 import { dashboardRoutes } from "./dashboard/dashboard.routes.js";
 import { designRoutes } from "./design/design.routes.js";
 import { healthRoutes } from "./health/health.routes.js";
-import { projectRoutes } from "./project/project.routes.js";
 import { siteRoutes } from "./site/site.routes.js";
 import { uploadRoutes } from "./upload/upload.routes.js";
 import { contactRoutes } from "./contact/contact.routes.js";
@@ -28,10 +27,9 @@ routes.post("/send-email", handleContactInquiry);
 
 // v1 API modules
 routes.route("/v1", siteRoutes);
+routes.route("/v1", cvRoutes);
 routes.route("/v1", aboutRoutes);
-routes.route("/v1", projectRoutes);
-routes.route("/v1", blogRoutes);
-routes.route("/v1", caseStudyRoutes);
+routes.route("/v1", contentRoutes);
 routes.route("/v1", bookRoutes);
 routes.route("/v1", designRoutes);
 routes.route("/v1", uploadRoutes);
@@ -39,7 +37,5 @@ routes.route("/v1", dashboardRoutes);
 routes.route("/v1", contactRoutes);
 
 // Unversioned aliases for backward compatibility (/api/blogs, /api/projects, etc.)
-routes.route("/", projectRoutes);
-routes.route("/", blogRoutes);
-routes.route("/", caseStudyRoutes);
+routes.route("/", contentRoutes);
 routes.route("/", bookRoutes);
