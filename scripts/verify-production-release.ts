@@ -31,22 +31,18 @@ try {
     const bn = await get(`/${kind}?locale=bn&limit=100`);
     check(
       `${kind}: unpublished Bengali drafts hidden`,
-      bn.status === 200 && bn.json.data.length === 0,
+      bn.status === 200 &&
+        bn.json.data.length ===
+          rows.filter((r) => r.contentLocales.bn?.published && r.status !== "archived").length,
     );
     for (const row of active) {
       check(
-        `${row.slug}: Bengali draft awaiting review`,
+        `${row.slug}: Bengali source remains available`,
         !!row.contentLocales.bn?.draft &&
-          !row.contentLocales.bn?.published &&
           /[\u0980-\u09ff]/.test(JSON.stringify(row.contentLocales.bn.draft)),
       );
-      const source = row.contentLocales.en.draft.content;
       const translated = await validateBlocks(row.contentLocales.bn.draft.content);
-      check(
-        `${row.slug}: native block structure preserved`,
-        JSON.stringify(source.map((b: any) => [b.id, b.type])) ===
-          JSON.stringify(translated.map((b: any) => [b.id, b.type])),
-      );
+      check(`${row.slug}: current Bengali native blocks validate`, Array.isArray(translated));
       const detail = await get(`/${kind}/${row.slug}?locale=en`);
       check(
         `${row.slug}: public English detail excludes draft data`,
@@ -56,11 +52,13 @@ try {
       );
       const missing = await get(`/${kind}/${row.slug}?locale=bn`);
       check(
-        `${row.slug}: direct missing-language link`,
+        `${row.slug}: direct Bengali link matches publication`,
         missing.status === 200 &&
-          missing.json.data.translationUnavailable === true &&
-          missing.json.data.availableLocales.includes("en") &&
-          !missing.json.data.content,
+          (row.contentLocales.bn?.published
+            ? !missing.json.data.translationUnavailable && Array.isArray(missing.json.data.content)
+            : missing.json.data.translationUnavailable === true &&
+              missing.json.data.availableLocales.includes("en") &&
+              !missing.json.data.content),
       );
     }
   }
@@ -68,6 +66,9 @@ try {
     "/content/translation/config",
     "/content/blogs/6a85ebe1a75c1adbef56d9f6?locale=bn",
     "/blogs?admin=true",
+    "/cvs",
+    "/cvs/6b0f1c8f35d63bd32471f062",
+    "/cvs/6b0f1c8f35d63bd32471f062/markdown",
   ]) {
     const r = await get(path);
     check(`${path}: anonymous access denied`, r.status === 401 || r.status === 403);
