@@ -48,6 +48,7 @@ export function cvToMarkdown(
       id: section.id,
       type: section.type,
       visible: section.visible,
+      startOnNewPage: !!section.startOnNewPage,
     })),
   };
   const frontmatter = Object.entries(metadata)
@@ -56,6 +57,7 @@ export function cvToMarkdown(
     .join("\n");
   const profile = cv.profile;
   const body = [
+    profile.headerNote && cleanLine(profile.headerNote),
     `# ${cleanLine(profile.fullName)}`,
     profile.headline && cleanLine(profile.headline),
     [profile.email, profile.phone, profile.location, profile.website]
@@ -67,6 +69,7 @@ export function cvToMarkdown(
   if (profile.photoPath) body.push(`Photo: ${profile.photoPath}`);
   for (const section of cv.sections) {
     body.push(`## ${cleanLine(section.title)}`);
+    if (section.startOnNewPage) body.push("<!-- Start on a new PDF page. -->");
     if (!section.visible) body.push("<!-- Hidden in PDF; retained in source. -->");
     for (const entry of section.entries) {
       if (entry.title) body.push(`### ${cleanLine(entry.title)}`);

@@ -41,6 +41,7 @@ export const cvSectionSchema = z.object({
   ]),
   title: z.string().trim().min(1).max(200),
   visible: z.boolean().default(true),
+  startOnNewPage: z.boolean().default(false),
   entries: z.array(cvEntrySchema).max(100).default([]),
 });
 export const cvDocumentSchema = z
@@ -50,6 +51,7 @@ export const cvDocumentSchema = z
     language: z.enum(["en", "bn"]).default("en"),
     profile: z.object({
       fullName: z.string().trim().min(1).max(250),
+      headerNote: text(200),
       headline: text(300),
       email: z
         .string()
@@ -82,7 +84,7 @@ export const cvDocumentSchema = z
     sections: z.array(cvSectionSchema).max(30).default([]),
     layout: z
       .object({
-        theme: z.enum(["sans", "serif", "compact"]).default("sans"),
+        theme: z.enum(["sans", "serif", "compact", "classic"]).default("sans"),
         pageSize: z.enum(["A4", "LETTER"]).default("A4"),
         showPhoto: z.boolean().default(false),
         showPageNumbers: z.boolean().default(false),

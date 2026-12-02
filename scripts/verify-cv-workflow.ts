@@ -60,6 +60,7 @@ const document = {
   language: "en",
   profile: {
     fullName: "CV Verification",
+    headerNote: "Curriculum vitae of",
     headline: "Verification specialist",
     email: "fixture@example.test",
     phone: "",
@@ -69,7 +70,14 @@ const document = {
     links: [{ label: "Work", url: "https://example.test/work" }],
   },
   sections: [
-    { id: "experience", type: "experience", title: "Experience", visible: true, entries: [entry] },
+    {
+      id: "experience",
+      type: "experience",
+      title: "Experience",
+      visible: true,
+      startOnNewPage: true,
+      entries: [entry],
+    },
     {
       id: "hidden",
       type: "custom",
@@ -78,7 +86,7 @@ const document = {
       entries: [{ ...entry, id: "hidden-entry", description: "Retained hidden source" }],
     },
   ],
-  layout: { theme: "sans", pageSize: "A4", showPhoto: false, showPageNumbers: false },
+  layout: { theme: "classic", pageSize: "A4", showPhoto: false, showPageNumbers: false },
 };
 const fetchOriginal = globalThis.fetch;
 let privateRepo = true;
@@ -118,6 +126,12 @@ try {
     "Create structured manual CV with ordered sections",
   );
   let current = created.data;
+  verify(
+    current.layout.theme === "classic" &&
+      current.profile.headerNote === "Curriculum vitae of" &&
+      current.sections[0].startOnNewPage === true,
+    "Classic template, editable header note and manual page break persist",
+  );
   const id = current.id;
   verify(
     !("syncLease" in current) && !current.archived && current.sync.status === "pending",
