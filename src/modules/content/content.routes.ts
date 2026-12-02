@@ -24,6 +24,13 @@ import {
   syncContent,
 } from "./content.service.js";
 import { translationRoutes } from "./translation.routes.js";
+import {
+  FeaturedError,
+  featuredSettings,
+  isFeaturedFor,
+  updateFeaturedLimits,
+  withFeaturedWrite,
+} from "./featured.service.js";
 
 const schemas: any = {
   blogs: [createBlogSchema, updateBlogSchema],
@@ -36,7 +43,7 @@ const run = (handler: (c: Context<AppEnv>) => Promise<Response>) => async (c: Co
     return await handler(c);
   } catch (e: any) {
     const status =
-      e instanceof ContentError
+      e instanceof ContentError || e instanceof FeaturedError
         ? e.status
         : e.code === 11000
           ? 409
@@ -46,6 +53,9 @@ const run = (handler: (c: Context<AppEnv>) => Promise<Response>) => async (c: Co
     return c.json(
       {
         success: false,
+        ...(e instanceof FeaturedError
+          ? { code: e.code, limit: e.limit, count: e.count, locale: e.locale, kind: e.kind }
+          : {}),
         message:
           e.code === 11000 ? "This slug is already used" : e.message || "Content request failed",
       },
@@ -64,6 +74,30 @@ const find = async (kind: string, id: string) => {
   return record;
 };
 
+contentRoutes.get(
+  "/content/featured-settings",
+  run(async (c) => {
+    if (c.req.query("admin") === "true") {
+      assertAdmin(c);
+      c.header("Cache-Control", "private, no-store");
+      return c.json({ success: true, data: await featuredSettings(models) });
+    }
+    const locale = localeOf(c.req.query("locale"));
+    c.header("Cache-Control", "no-cache");
+    return c.json({ success: true, data: { limits: (await featuredSettings()).limits[locale] } });
+  }),
+);
+contentRoutes.put(
+  "/content/featured-settings",
+  requireAdmin,
+  run(async (c) => {
+    const body = await c.req.json();
+    return c.json({
+      success: true,
+      data: await updateFeaturedLimits(models, body.limits, body.expectedVersion),
+    });
+  }),
+);
 contentRoutes.route("/content", translationRoutes);
 contentRoutes.get(
   "/content/:kind/:id",
@@ -193,9 +227,9 @@ for (const kind of Object.keys(models)) {
       "/projects/featured",
       run(async (c) => {
         const locale = localeOf(c.req.query("locale"));
-        const data = (await models.projects!.find({ featured: true }).sort({ sortOrder: 1 }).lean())
+        const data = (await models.projects!.find({}).sort({ sortOrder: 1 }).lean())
           .map((row) => publicContent(row, kind, locale))
-          .filter(Boolean);
+          .filter((row) => row && row.featured);
         return c.json({ success: true, data });
       }),
     );
@@ -295,12 +329,31 @@ for (const kind of Object.keys(models)) {
         !localizedFields.some((key) => body[key] !== undefined) &&
         body.isPublished === undefined
       ) {
-        const record = await find(kind, c.req.param("id")!);
-        const updated = await models[kind]!.findOneAndUpdate(
-          { _id: record._id, __v: record.__v ?? 0 },
-          { $set: pick(parsed.data, sharedFields), $inc: { __v: 1 } },
-          { returnDocument: "after" },
-        ).lean();
+        const locale = localeOf(body.locale, "bn");
+        const updated = await withFeaturedWrite(
+          models[kind]!,
+          kind,
+          locale,
+          parsed.data.featured,
+          c.req.param("id"),
+          async (session) => {
+            const record: any = await models[kind]!.findById(c.req.param("id")!)
+              .session(session || null)
+              .lean();
+            if (!record) throw new ContentError("Content not found", 404);
+            const updates: any = pick(parsed.data, sharedFields);
+            if (parsed.data.featured !== undefined)
+              updates.featuredLocales = {
+                ...record.featuredLocales,
+                [locale]: parsed.data.featured,
+              };
+            return models[kind]!.findOneAndUpdate(
+              { _id: record._id, __v: record.__v ?? 0 },
+              { $set: updates, $inc: { __v: 1 } },
+              { returnDocument: "after", session },
+            ).lean();
+          },
+        );
         if (!updated) throw new ContentError("Content changed. Retry the metadata update.", 409);
         return c.json({
           success: true,

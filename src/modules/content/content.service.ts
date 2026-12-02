@@ -5,6 +5,7 @@ import { ProjectModel } from "../project/project.model.js";
 import { hash, normalizeBlocks, validateBlocks, blocksToMarkdown } from "./blocks.js";
 import { env } from "../../lib/env.js";
 import { commitFileToGitHub, isGitHubConfigured } from "../../lib/github.js";
+import { isFeaturedFor, withFeaturedWrite } from "./featured.service.js";
 
 export type Locale = "bn" | "en";
 export const models: Record<string, Model<any>> = {
@@ -17,6 +18,7 @@ for (const model of Object.values(models))
     contentLocales: { type: Object },
     localizationVersion: { type: Number },
     contentSync: { type: Object },
+    featuredLocales: { type: Object },
   });
 export const localizedFields = [
   "title",
@@ -53,7 +55,6 @@ export const sharedFields = [
   "liveLink",
   "year",
   "status",
-  "featured",
   "featuredType",
   "sortOrder",
   "createdAt",
@@ -168,6 +169,8 @@ export function publicContent(
   return {
     ...shared(record),
     ...doc,
+    featured: isFeaturedFor(record, locale),
+    isFeatured: isFeaturedFor(record, locale),
     contentType: "blocks",
     fullContent: doc.content,
     isPublished: true,
@@ -220,6 +223,9 @@ export function adminContent(input: any, kind: string, locale: Locale, list = fa
   return {
     ...shared(record),
     ...draft,
+    featured: isFeaturedFor(record, locale),
+    isFeatured: isFeaturedFor(record, locale),
+    featuredLocales: { bn: isFeaturedFor(record, "bn"), en: isFeaturedFor(record, "en") },
     title: displayTitle,
     content: draft.content || [],
     contentType: "lexical",
@@ -313,27 +319,33 @@ export async function saveContent(
   const english = record.contentLocales.en?.published;
   if (english) Object.assign(updates, english, { contentType: "lexical" });
   if (updates.content) delete updates.longDescription;
+  if (parsed.featured !== undefined)
+    updates.featuredLocales = { ...record.featuredLocales, [locale]: parsed.featured };
+  if (!existing) updates.featured = false;
   let saved;
-  if (existing) {
-    saved = await model
-      .findOneAndUpdate(
-        { _id: id, __v: existing.__v ?? 0 },
-        { $set: updates, $inc: { __v: 1 } },
-        { returnDocument: "after", runValidators: true },
-      )
-      .lean();
-    if (!saved)
-      throw new ContentError("Content changed in another tab. Reload before saving.", 409);
-  } else {
-    const created = new model({
-      ...parsed,
-      ...updates,
-      content: english?.content || [],
-      contentType: "lexical",
-    });
-    await created.save();
-    saved = created.toObject();
-  }
+  saved = await withFeaturedWrite(model, kind, locale, parsed.featured, id, async (session) => {
+    if (existing) {
+      saved = await model
+        .findOneAndUpdate(
+          { _id: id, __v: existing.__v ?? 0 },
+          { $set: updates, $inc: { __v: 1 } },
+          { returnDocument: "after", runValidators: true, session },
+        )
+        .lean();
+      if (!saved)
+        throw new ContentError("Content changed in another tab. Reload before saving.", 409);
+    } else {
+      const created = new model({
+        ...parsed,
+        ...updates,
+        content: english?.content || [],
+        contentType: "lexical",
+      });
+      await created.save({ session });
+      saved = created.toObject();
+    }
+    return saved;
+  });
   await syncContent(kind, String(saved._id), locale, publish ? "published" : "draft");
   return adminContent(await model.findById(saved._id).lean(), kind, locale);
 }
