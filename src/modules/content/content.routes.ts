@@ -107,6 +107,33 @@ contentRoutes.post(
   }),
 );
 contentRoutes.post(
+  "/content/:kind/:id/:locale/independent",
+  requireAdmin,
+  run(async (c) => {
+    const kind = c.req.param("kind")!;
+    const id = c.req.param("id")!;
+    const locale = localeOf(c.req.param("locale"));
+    const record = materialize(await find(kind, id), kind);
+    const body = await c.req.json();
+    const draft = record.contentLocales[locale]?.draft;
+    if (!draft) throw new ContentError("No draft in this language");
+    return c.json({
+      success: true,
+      data: await saveContent(
+        kind,
+        id,
+        {
+          expectedRevision: body.expectedRevision,
+          contentMode: "independent",
+        },
+        locale,
+        false,
+        draft,
+      ),
+    });
+  }),
+);
+contentRoutes.post(
   "/content/:kind/:id/:locale/unpublish",
   requireAdmin,
   run(async (c) => {

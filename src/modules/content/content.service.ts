@@ -117,6 +117,14 @@ export function revisionOf(record: any, locale: Locale) {
   return v?.draft ? hash({ revision: v.revision, draft: v.draft }) : "";
 }
 
+export function contentModeOf(variant: any): "independent" | "translation" {
+  if (variant?.contentMode === "independent" || variant?.contentMode === "translation")
+    return variant.contentMode;
+  // Older manual English versions also have sourceRevision. Only AI provenance
+  // establishes a translation relationship; a hash alone must not link languages.
+  return variant?.translationJobId || variant?.translatedAt ? "translation" : "independent";
+}
+
 function shared(record: any) {
   const value = pick(record, sharedFields);
   return {
@@ -186,12 +194,14 @@ export function adminContent(input: any, kind: string, locale: Locale, list = fa
           hasDraft: !!v?.draft,
           isPublished: !!v?.published,
           publishedRevision: v?.publishedRevision || 0,
+          contentMode: contentModeOf(v),
           needsUpdate:
-            l === "en"
-              ? !!v?.draft && !!currentSource && v.sourceRevision !== currentSource
-              : !!v?.sourceRevision && !v.published && v.sourceRevision !== currentSource,
+            contentModeOf(v) === "translation" &&
+            !!v?.draft &&
+            !!currentSource &&
+            v.sourceRevision !== currentSource,
           publishedNeedsUpdate:
-            l === "en" &&
+            contentModeOf(v) === "translation" &&
             !!v?.published &&
             !!currentSource &&
             v.publishedSourceRevision !== currentSource,
@@ -253,19 +263,32 @@ export async function saveContent(
   delete draft.longDescription;
   const version = variant.revision + 1;
   const nextVariant = { ...variant, draft, revision: version };
+  nextVariant.contentMode =
+    payload.contentMode === "independent" ? "independent" : contentModeOf(variant);
+  if (nextVariant.contentMode === "independent") {
+    for (const key of [
+      "sourceRevision",
+      "sourceLocale",
+      "translationJobId",
+      "translatedAt",
+      "publishedSourceRevision",
+    ])
+      delete nextVariant[key];
+  }
   // Preserve source provenance while manually editing an AI draft.
   if (publish) {
     const sourceRevision = revisionOf(record, locale === "en" ? "bn" : "en");
     if (
       sourceRevision &&
-      (locale === "en" || variant.sourceRevision) &&
+      nextVariant.contentMode === "translation" &&
       payload.expectedSourceRevision !== sourceRevision
     )
       throw new ContentError(
         "The source changed. Reload and review it before publishing this translation.",
         409,
       );
-    if (locale === "en" && sourceRevision) nextVariant.sourceRevision = sourceRevision;
+    if (nextVariant.contentMode === "translation" && sourceRevision)
+      nextVariant.sourceRevision = sourceRevision;
     nextVariant.published = structuredClone(draft);
     nextVariant.publishedRevision = version;
     nextVariant.publishedAt = variant.publishedAt || new Date().toISOString();

@@ -424,6 +424,7 @@ export async function advanceTranslation(jobId: string, provider = callGemini) {
         ...oldVariant,
         draft: candidate,
         revision: nextRevision,
+        contentMode: "translation",
         sourceRevision: job.sourceRevision,
         sourceLocale: job.sourceLocale,
         translationJobId: jobId,

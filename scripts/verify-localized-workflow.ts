@@ -142,6 +142,20 @@ try {
       "admin",
     );
     check(english.status === 200, `${kind}: publish English without modifying Bengali`);
+    check(
+      english.data.localization.en.contentMode === "independent",
+      `${kind}: manual English is independent by default`,
+    );
+    // Explicitly model an AI translation for the stale-source review checks below.
+    await models[kind]!.updateOne(
+      { _id: id },
+      {
+        $set: {
+          "contentLocales.en.contentMode": "translation",
+          "contentLocales.en.sourceRevision": bnPub.data.draftRevisionHash,
+        },
+      },
+    );
     const updated = await request(
       `/${kind}/${id}`,
       "PUT",
@@ -485,6 +499,150 @@ try {
       "legacy flat text",
     "migration retains legacy flat native text",
   );
+  for (const kind of Object.keys(models)) {
+    const slug = `independent-${kind}`;
+    const created = await request(
+      `/${kind}`,
+      "POST",
+      {
+        locale: "en",
+        title: "English first",
+        slug,
+        content: [],
+        isPublished: true,
+        status: "prototype",
+      },
+      "admin",
+    );
+    check(
+      created.status === 201 &&
+        created.data.localization.en.isPublished &&
+        !created.data.localization.bn.hasDraft,
+      `${kind}: publish English first without any Bengali draft`,
+    );
+    const contentId = created.data.id;
+    const missingBn = await request(`/${kind}/${slug}?locale=bn`);
+    check(
+      missingBn.data.translationUnavailable && !missingBn.data.title,
+      `${kind}: English-only content remains unavailable in Bengali`,
+    );
+    const bengali = await request(
+      `/${kind}/${contentId}`,
+      "PUT",
+      {
+        locale: "bn",
+        expectedRevision: 0,
+        title: "স্বতন্ত্র বাংলা লেখা",
+        content: [],
+        isPublished: false,
+      },
+      "admin",
+    );
+    check(
+      bengali.status === 200 && !bengali.data.localization.bn.isPublished,
+      `${kind}: create an unrelated Bengali draft after publishing English`,
+    );
+    const independent = await request(
+      `/content/${kind}/${contentId}?locale=en`,
+      "GET",
+      undefined,
+      "admin",
+    );
+    check(
+      !independent.data.localization.en.needsUpdate &&
+        !independent.data.localization.en.publishedNeedsUpdate,
+      `${kind}: independent English is not stale when Bengali changes`,
+    );
+    const republished = await request(
+      `/content/${kind}/${contentId}/en/publish`,
+      "POST",
+      {
+        expectedRevision: 1,
+        expectedSourceRevision: "unrelated-source-revision",
+      },
+      "admin",
+    );
+    check(
+      republished.status === 200 && !republished.data.localization.bn.isPublished,
+      `${kind}: English publishing does not require publishing or reviewing Bengali`,
+    );
+    check(
+      (await request(`/${kind}/${slug}?locale=en`)).data.title === "English first",
+      `${kind}: English publication retains its own text`,
+    );
+    const publishedBn = await request(
+      `/content/${kind}/${contentId}/bn/publish`,
+      "POST",
+      { expectedRevision: 1 },
+      "admin",
+    );
+    check(
+      publishedBn.status === 200 && publishedBn.data.localization.en.isPublished,
+      `${kind}: publish Bengali later without changing English publication`,
+    );
+    await request(
+      `/content/${kind}/${contentId}/en/unpublish`,
+      "POST",
+      { expectedRevision: 2 },
+      "admin",
+    );
+    check(
+      (await request(`/${kind}/${slug}?locale=bn`)).data.title === "স্বতন্ত্র বাংলা লেখা",
+      `${kind}: unpublishing English leaves Bengali live`,
+    );
+    await models[kind]!.updateOne(
+      { _id: contentId },
+      {
+        $set: {
+          "contentLocales.en.contentMode": "translation",
+          "contentLocales.en.sourceRevision": "obsolete-source",
+          "contentLocales.en.translationJobId": "historical-ai-job",
+        },
+      },
+    );
+    const detached = await request(
+      `/content/${kind}/${contentId}/en/independent`,
+      "POST",
+      { expectedRevision: 2 },
+      "admin",
+    );
+    check(
+      detached.status === 200 &&
+        detached.data.localization.en.contentMode === "independent" &&
+        !detached.data.localization.en.isPublished,
+      `${kind}: detach an AI draft without publishing it`,
+    );
+    check(
+      (
+        await request(
+          `/content/${kind}/${contentId}/en/publish`,
+          "POST",
+          { expectedRevision: 3 },
+          "admin",
+        )
+      ).status === 200,
+      `${kind}: detached English publishes without source revision`,
+    );
+    check(
+      (
+        await request(
+          `/content/${kind}/${contentId}/en/independent`,
+          "POST",
+          { expectedRevision: 3 },
+          "admin",
+        )
+      ).status === 409,
+      `${kind}: independent conversion rejects stale local revisions`,
+    );
+    check(
+      (
+        await request(`/content/${kind}/${contentId}/en/independent`, "POST", {
+          expectedRevision: 4,
+        })
+      ).status === 401,
+      `${kind}: anonymous visitors cannot detach content`,
+    );
+  }
   const report = { success: true, database, assertions: checks.length, checks };
   fs.writeFileSync(
     "../.bilingual-work/workflow-verification.json",
