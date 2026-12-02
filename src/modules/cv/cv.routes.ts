@@ -5,6 +5,14 @@ import { requireAdmin } from "../../middlewares/role.middleware.js";
 import { ContentError } from "../content/content.service.js";
 import { cvDocumentSchema } from "./cv.schema.js";
 import { CvModel, cvToMarkdown, cvView, saveCv, syncCv } from "./cv.service.js";
+import {
+  deactivateResumeForCv,
+  getPublicResume,
+  getResumeSelection,
+  MAX_RESUME_BYTES,
+  publishResume,
+  removePublicResume,
+} from "./resume.service.js";
 
 export const cvRoutes = new Hono<AppEnv>();
 // Match only CV endpoints: a wildcard here would also guard sibling v1 modules.
@@ -39,6 +47,53 @@ const find = async (id: string) => {
   if (!row) throw new ContentError("CV not found", 404);
   return row;
 };
+// These public endpoints expose availability and the explicitly published PDF only.
+cvRoutes.get("/resume/status", async (c) => {
+  c.header("Cache-Control", "no-store");
+  return c.json({ available: (await getResumeSelection()).active });
+});
+cvRoutes.get("/resume.pdf", async (c) => {
+  c.header("Cache-Control", "no-store");
+  const resume = await getPublicResume();
+  if (!resume) return c.text("No public resume is available.", 404);
+  c.header("Content-Type", "application/pdf");
+  c.header("Content-Disposition", `attachment; filename="${resume.filename}"`);
+  c.header("Content-Length", String(resume.pdf.length));
+  c.header("X-Content-Type-Options", "nosniff");
+  return c.body(new Uint8Array(resume.pdf));
+});
+cvRoutes.get("/cvs/publication", async (c) => c.json({ data: await getResumeSelection() }));
+cvRoutes.delete("/cvs/publication", async (c) => {
+  const body = z
+    .object({ expectedVersion: z.number().int().nonnegative() })
+    .parse(await c.req.json());
+  return c.json({ data: await removePublicResume(body.expectedVersion) });
+});
+cvRoutes.post("/cvs/:id/publication", async (c) => {
+  const length = Number(c.req.header("Content-Length"));
+  if (length > MAX_RESUME_BYTES + 65536) return c.json({ message: "PDF must be under 3 MB." }, 413);
+  const body = await c.req.formData();
+  const parsed = z
+    .object({
+      expectedRevision: z.coerce.number().int().positive(),
+      expectedVersion: z.coerce.number().int().nonnegative(),
+    })
+    .parse({
+      expectedRevision: body.get("expectedRevision"),
+      expectedVersion: body.get("expectedVersion"),
+    });
+  const pdf = body.get("pdf");
+  if (!(pdf instanceof File) || pdf.type !== "application/pdf" || pdf.size > MAX_RESUME_BYTES)
+    return c.json({ message: "Choose a PDF under 3 MB." }, 400);
+  return c.json({
+    data: await publishResume(
+      idOf(c.req.param("id")),
+      parsed.expectedRevision,
+      parsed.expectedVersion,
+      Buffer.from(await pdf.arrayBuffer()),
+    ),
+  });
+});
 cvRoutes.get("/cvs", async (c) => {
   const rows = await CvModel.find(
     c.req.query("archived") === "true" ? {} : { archived: { $ne: true } },
@@ -102,5 +157,6 @@ for (const operation of ["archive", "restore"] as const)
       await find(id);
       throw new ContentError("This CV changed in another tab. Reload before saving.", 409);
     }
+    if (operation === "archive") await deactivateResumeForCv(id);
     return c.json({ success: true, data: cvView(row) });
   });
