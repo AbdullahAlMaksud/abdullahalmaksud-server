@@ -10,6 +10,12 @@ const AboutSchema = new Schema(
     experience: [{ type: Schema.Types.Mixed }],
     education: [{ type: Schema.Types.Mixed }],
     skillsCategories: [{ type: Schema.Types.Mixed }],
+    experienceConfigured: Boolean,
+    educationConfigured: Boolean,
+    sections: Schema.Types.Mixed,
+    sectionOrder: { type: [String], default: undefined },
+    actions: Schema.Types.Mixed,
+    seo: Schema.Types.Mixed,
   },
   {
     timestamps: true,
