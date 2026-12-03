@@ -125,6 +125,45 @@ export interface SiteLocalePayload {
     }>;
   };
   ui: {
+    projectTitle: string;
+    projectSubtitle: string;
+    projectSearch: string;
+    projectAll: string;
+    projectDetails: string;
+    projectBadge: string;
+    projectLive: string;
+    projectSource: string;
+    projectNoMatches: string;
+    projectEmpty: string;
+    projectFeatures: string;
+    projectMissing: string;
+    projectMissingHint: string;
+    projectGallery: string;
+    projectImage: string;
+    projectPrevious: string;
+    projectNext: string;
+    projectStatusLive: string;
+    projectStatusPrototype: string;
+    projectStatusBuilding: string;
+    projectStatusStudy: string;
+    studyTitle: string;
+    studySubtitle: string;
+    studySearch: string;
+    studyAll: string;
+    studyDetails: string;
+    studyBadge: string;
+    studyNoMatches: string;
+    studyEmpty: string;
+    studyChallenge: string;
+    studySolution: string;
+    studyRelated: string;
+    gridView: string;
+    listView: string;
+    otherLanguage: string;
+    opensNewTab: string;
+    moreTags: string;
+    translationTitle: string;
+    translationHint: string;
     blogTitle: string;
     blogSubtitle: string;
     searchPlaceholder: string;
@@ -330,6 +369,48 @@ export const DEFAULT_SITE_LOCALES: Record<SupportedLocale, SiteLocalePayload> = 
       ],
     },
     ui: {
+      projectTitle: "Projects",
+      projectSubtitle:
+        "Shipped software, open-source developer utilities, and production web applications.",
+      projectSearch: "Search projects...",
+      projectAll: "All projects",
+      projectDetails: "View project",
+      projectBadge: "Project",
+      projectLive: "Live site",
+      projectSource: "Source code",
+      projectNoMatches: "No matching projects",
+      projectEmpty: "No projects have been published in English yet.",
+      projectFeatures: "Core features",
+      projectMissing: "Project not found",
+      projectMissingHint: "The project you are looking for could not be found.",
+      projectGallery: "Project images",
+      projectImage: "Image",
+      projectPrevious: "Previous image",
+      projectNext: "Next image",
+      projectStatusLive: "Live",
+      projectStatusPrototype: "Prototype",
+      projectStatusBuilding: "Building",
+      projectStatusStudy: "Case study",
+      studyTitle: "Case Study & Technical Writing",
+      studySubtitle:
+        "In-depth architectural case studies, design system monographs, and technical writeups.",
+      studySearch: "Search case studies...",
+      studyAll: "All case studies",
+      studyDetails: "Read case study",
+      studyBadge: "Case study",
+      studyNoMatches: "No matching case studies",
+      studyEmpty: "No case studies have been published in English yet.",
+      studyChallenge: "Challenge",
+      studySolution: "Solution",
+      studyRelated: "Related project",
+      gridView: "Grid view",
+      listView: "List view",
+      otherLanguage: "বাংলায় পড়ুন",
+      opensNewTab: "Opens in a new tab",
+      moreTags: "More technologies",
+      translationTitle: "English translation coming soon",
+      translationHint:
+        "This translation will be available after it has been reviewed and published.",
       blogTitle: "Writings & Monographs",
       blogSubtitle:
         "Essays on frontend engineering, state architecture, typography, and literary translation.",
@@ -535,6 +616,45 @@ export const DEFAULT_SITE_LOCALES: Record<SupportedLocale, SiteLocalePayload> = 
       ],
     },
     ui: {
+      projectTitle: "প্রজেক্টসমূহ",
+      projectSubtitle: "প্রকাশিত সফটওয়্যার, ওপেন সোর্স ডেভেলপার টুল ও ওয়েব অ্যাপ্লিকেশন।",
+      projectSearch: "প্রজেক্ট খুঁজুন…",
+      projectAll: "সব প্রজেক্ট",
+      projectDetails: "প্রজেক্ট দেখুন",
+      projectBadge: "প্রজেক্ট",
+      projectLive: "লাইভ সাইট",
+      projectSource: "সোর্স কোড",
+      projectNoMatches: "কোনো প্রজেক্ট মেলেনি",
+      projectEmpty: "বাংলায় এখনও কোনো প্রজেক্ট প্রকাশিত হয়নি।",
+      projectFeatures: "মূল বৈশিষ্ট্য",
+      projectMissing: "প্রজেক্ট পাওয়া যায়নি",
+      projectMissingHint: "আপনি যে প্রজেক্টটি খুঁজছেন তা পাওয়া যায়নি।",
+      projectGallery: "প্রজেক্টের ছবি",
+      projectImage: "ছবি",
+      projectPrevious: "আগের ছবি",
+      projectNext: "পরের ছবি",
+      projectStatusLive: "লাইভ",
+      projectStatusPrototype: "প্রোটোটাইপ",
+      projectStatusBuilding: "নির্মাণাধীন",
+      projectStatusStudy: "কেস স্টাডি",
+      studyTitle: "কেস স্টাডি ও টেকনিক্যাল রাইটিং",
+      studySubtitle: "সিস্টেম আর্কিটেকচার, ডিজাইন সিস্টেম ও সফটওয়্যার প্রকৌশলের বিশদ বিশ্লেষণ।",
+      studySearch: "কেস স্টাডি খুঁজুন…",
+      studyAll: "সব কেস স্টাডি",
+      studyDetails: "কেস স্টাডি পড়ুন",
+      studyBadge: "কেস স্টাডি",
+      studyNoMatches: "কোনো কেস স্টাডি মেলেনি",
+      studyEmpty: "বাংলায় এখনও কোনো কেস স্টাডি প্রকাশিত হয়নি।",
+      studyChallenge: "সমস্যা",
+      studySolution: "সমাধান",
+      studyRelated: "সংশ্লিষ্ট প্রজেক্ট",
+      gridView: "গ্রিড ভিউ",
+      listView: "লিস্ট ভিউ",
+      otherLanguage: "Read in English",
+      opensNewTab: "নতুন ট্যাবে খুলবে",
+      moreTags: "আরও প্রযুক্তি",
+      translationTitle: "বাংলা অনুবাদ এখনও প্রকাশিত হয়নি",
+      translationHint: "অনুবাদ রিভিউ করে প্রকাশ করার পর এখানে পড়তে পারবেন।",
       blogTitle: "প্রবন্ধ ও মনোগ্রাফ",
       blogSubtitle:
         "ফ্রন্টএন্ড সিস্টেম, স্টেট আর্কিটেকচার, টাইপোগ্রাফি এবং সাহিত্য অনুবাদ নিয়ে লেখা।",
